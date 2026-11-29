@@ -173,6 +173,21 @@ export default function ManageMatrimonialPage() {
     }
   }, [router]);
 
+  const formatTimeFromIso = (isoStr?: string) => {
+    if (!isoStr) return "";
+    try {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return "";
+      return d.toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      });
+    } catch {
+      return "";
+    }
+  };
+
   const resolveUploadUrl = (urlPath?: string | null) => {
     if (!urlPath) return "";
     if (urlPath.startsWith("http://") || urlPath.startsWith("https://") || urlPath.startsWith("data:")) {
@@ -586,7 +601,7 @@ export default function ManageMatrimonialPage() {
 
                 <th className="py-2.5 px-3 text-left">
                   <div className="inline-flex items-center gap-1.5">
-                    <span>{lang === "mr" ? "दिनांक" : "Date"}</span>
+                    <span>{lang === "mr" ? "दिनांक व वेळ" : "Date & Time"}</span>
                     <button
                       type="button"
                       onClick={() => toggleColumnFilter("date")}
@@ -914,8 +929,17 @@ export default function ManageMatrimonialPage() {
                     <td className="py-2.5 px-2.5 text-center text-slate-400 font-normal">
                       {idx + 1}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-800 font-normal">
-                      {formatDateToDDMMYYYY(profile.createdAt)}
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      <div className="flex flex-col leading-tight">
+                        <span className="text-slate-800 text-xs font-normal">
+                          {formatDateToDDMMYYYY(profile.createdAt)}
+                        </span>
+                        {formatTimeFromIso(profile.createdAt) && (
+                          <span className="text-[10px] font-normal text-slate-400 mt-0.5 leading-none">
+                            {formatTimeFromIso(profile.createdAt)}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-2.5 px-3 text-center">
                       <img
@@ -962,7 +986,7 @@ export default function ManageMatrimonialPage() {
                           type="button"
                           disabled={downloadingId === profile.id}
                           onClick={() => handleDownloadBiodata(profile)}
-                          title={lang === "mr" ? "बायोडाटा डाउनलोड करा" : "Download Pdf"}
+                          title={lang === "mr" ? "माहिती डाउनलोड करा" : "Download Information"}
                           className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-lg transition cursor-pointer disabled:opacity-50"
                         >
                           <Download className={`w-3.5 h-3.5 ${downloadingId === profile.id ? "animate-bounce" : ""}`} />
@@ -1085,11 +1109,14 @@ export default function ManageMatrimonialPage() {
                 </div>
                 <div>
                   <span className="text-stone-400 font-medium block">
-                    {lang === "mr" ? "नोंदणी दिनांक" : "Submitted On"}
+                    {lang === "mr" ? "नोंदणी दिनांक व वेळ" : "Registration Date & Time"}
                   </span>
                   <span className="text-stone-900 font-medium flex items-center gap-1.5 mt-1">
                     <Calendar className="w-3.5 h-3.5 text-[#7A0C0C]" />
                     {formatDateToDDMMYYYY(viewingProfile.createdAt)}
+                    {formatTimeFromIso(viewingProfile.createdAt)
+                      ? ` • ${formatTimeFromIso(viewingProfile.createdAt)}`
+                      : ""}
                   </span>
                 </div>
                 <div>
@@ -1143,8 +1170,8 @@ export default function ManageMatrimonialPage() {
                           ? "डाउनलोड होत आहे..."
                           : "Downloading..."
                         : lang === "mr"
-                        ? "पीडीएफ डाउनलोड करा"
-                        : "Download Pdf"}
+                        ? "माहिती डाउनलोड करा"
+                        : "Download Information"}
                     </span>
                   </button>
                 </div>
@@ -1193,7 +1220,7 @@ export default function ManageMatrimonialPage() {
                   className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-[#4A0303] rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>{lang === "mr" ? "डाउनलोड" : "Download"}</span>
+                  <span>{lang === "mr" ? "माहिती डाउनलोड करा" : "Download Information"}</span>
                 </button>
                 <a
                   href={resolveUploadUrl(viewingBiodataProfile.biodataUrl)}
