@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   HeartHandshake,
@@ -82,6 +83,58 @@ export default function ManageMatrimonialPage() {
   const [viewingBiodataProfile, setViewingBiodataProfile] = useState<MatrimonialProfileItem | null>(null);
   const [deletingProfile, setDeletingProfile] = useState<MatrimonialProfileItem | null>(null);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const triggerBlobDownload = async (fileUrl: string, downloadFileName: string) => {
+    try {
+      const response = await fetch(fileUrl);
+      if (!response.ok) throw new Error("Download failed");
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = downloadFileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
+    } catch {
+      const link = document.createElement("a");
+      link.href = fileUrl;
+      link.download = downloadFileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  };
+
+  const handleDownloadBiodata = async (profile: MatrimonialProfileItem) => {
+    const pdfUrl = resolveUploadUrl(profile.biodataUrl);
+    const photoUrl = resolveUploadUrl(profile.photoUrl);
+    if (!pdfUrl && !photoUrl) return;
+
+    const baseName =
+      profile.candidateName
+        .trim()
+        .replace(/[\\/:*?"<>|]+/g, "")
+        .replace(/\s+/g, "_") || "Candidate";
+
+    setDownloadingId(profile.id);
+    try {
+      if (pdfUrl) {
+        await triggerBlobDownload(pdfUrl, `${baseName}.pdf`);
+      }
+      if (photoUrl) {
+        // Small delay so the browser does not suppress the second consecutive download
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        const extMatch = photoUrl.split("?")[0].match(/\.([a-zA-Z0-9]+)$/);
+        const imgExt = extMatch ? extMatch[1].toLowerCase() : "jpg";
+        await triggerBlobDownload(photoUrl, `${baseName}.${imgExt}`);
+      }
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   useEffect(() => {
     try {
@@ -896,14 +949,25 @@ export default function ManageMatrimonialPage() {
                       {profile.address}
                     </td>
                     <td className="py-2.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        onClick={() => setViewingBiodataProfile(profile)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-lg font-normal text-xs transition cursor-pointer"
-                      >
-                        <FileText className="w-3.5 h-3.5 text-slate-600" />
-                        <span>{lang === "mr" ? "बायोडाटा पहा" : "View Pdf"}</span>
-                      </button>
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setViewingBiodataProfile(profile)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-lg font-normal text-xs transition cursor-pointer"
+                        >
+                          <FileText className="w-3.5 h-3.5 text-slate-600" />
+                          <span>{lang === "mr" ? "बायोडाटा पहा" : "View Pdf"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={downloadingId === profile.id}
+                          onClick={() => handleDownloadBiodata(profile)}
+                          title={lang === "mr" ? "बायोडाटा डाउनलोड करा" : "Download Pdf"}
+                          className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-lg transition cursor-pointer disabled:opacity-50"
+                        >
+                          <Download className={`w-3.5 h-3.5 ${downloadingId === profile.id ? "animate-bounce" : ""}`} />
+                        </button>
+                      </div>
                     </td>
                     <td className="py-2.5 px-3" onClick={(e) => e.stopPropagation()}>
                       <select
@@ -946,91 +1010,113 @@ export default function ManageMatrimonialPage() {
         </div>
       </div>
 
-      {/* View Profile Detail Modal */}
+      {/* View Profile Detail Modal (MPTM Maroon & Gold Theme) */}
       {viewingProfile && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-2 font-bold text-sm">
-                <User className="w-4 h-4 text-amber-400" />
-                <span>{lang === "mr" ? "उमेदवाराची संपूर्ण माहिती" : "Candidate Profile Details"}</span>
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200">
+          <div className="bg-[#FAF8F5] rounded-3xl shadow-2xl max-w-2xl w-full border border-amber-900/20 overflow-hidden flex flex-col max-h-[92vh] my-auto animate-in zoom-in-95 duration-200">
+            {/* Top Maroon Header with Navlogo */}
+            <div className="bg-gradient-to-r from-[#4A0303] via-[#650808] to-[#4A0303] px-5 sm:px-7 py-4 text-white flex items-center justify-between border-b-2 border-amber-500/40 shrink-0">
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-amber-400 shadow-md bg-amber-50/10 flex items-center justify-center shrink-0">
+                  <Image
+                    src="/Navlogo.png"
+                    alt="MPTM Official Logo"
+                    width={44}
+                    height={44}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold text-amber-300 tracking-wide">
+                    {lang === "mr"
+                      ? "जय संताजी • महाराष्ट्र प्रांतिक तैलिक महासभा"
+                      : "Jai Santaji • Maharashtra Prantik Tailik Mahasabha"}
+                  </p>
+                  <h3 className="text-base sm:text-lg font-bold text-white leading-tight">
+                    {lang === "mr" ? "उमेदवाराची संपूर्ण माहिती" : "Candidate Profile Details"}
+                  </h3>
+                </div>
               </div>
               <button
+                type="button"
                 onClick={() => setViewingProfile(null)}
-                className="p-1 hover:bg-white/10 rounded-lg cursor-pointer"
+                className="p-2 bg-white/10 hover:bg-white/20 text-white rounded-xl transition cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
-              <div className="flex items-center gap-4">
+            <div className="p-5 sm:p-6 space-y-5 overflow-y-auto">
+              {/* Candidate Summary Card */}
+              <div className="bg-white rounded-2xl border border-amber-200/80 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-center sm:items-start gap-4">
                 <img
                   src={resolveUploadUrl(viewingProfile.photoUrl)}
                   alt={viewingProfile.candidateName}
-                  className="w-24 h-24 rounded-2xl object-cover border border-slate-200 shadow-sm bg-slate-100"
+                  className="w-24 h-24 rounded-2xl object-cover border-2 border-amber-300 shadow-sm bg-amber-50 shrink-0"
                 />
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900">
+                <div className="text-center sm:text-left">
+                  <h4 className="text-lg font-bold text-[#4A0303]">
                     {viewingProfile.candidateName}
-                  </h3>
-                  <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                    <span className="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-medium">
+                  </h4>
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-2">
+                    <span className="px-3 py-1 bg-amber-50 text-[#7A0C0C] border border-amber-200 rounded-lg text-xs font-medium">
                       {lang === "mr" ? "वय:" : "Age:"} {viewingProfile.age} {lang === "mr" ? "वर्षे" : "yrs"}
                     </span>
-                    <span className="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-medium">
+                    <span className="px-3 py-1 bg-amber-50 text-[#7A0C0C] border border-amber-200 rounded-lg text-xs font-medium">
                       {getGenderLabel(viewingProfile.gender)}
                     </span>
-                    <span className="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-medium">
+                    <span className="px-3 py-1 bg-white text-slate-800 border border-amber-300 rounded-lg text-xs font-medium">
                       {getStatusLabel(viewingProfile.status)}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
+              {/* Personal Info Grid */}
+              <div className="bg-white rounded-2xl border border-amber-200/80 p-4 sm:p-5 shadow-xs grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
-                  <span className="text-slate-400 font-medium block">
+                  <span className="text-stone-400 font-medium block">
                     {lang === "mr" ? "मोबाईल क्रमांक" : "Mobile Number"}
                   </span>
-                  <span className="text-slate-900 font-medium flex items-center gap-1.5 mt-0.5">
-                    <Phone className="w-3.5 h-3.5 text-slate-500" />
+                  <span className="text-stone-900 font-medium flex items-center gap-1.5 mt-1">
+                    <Phone className="w-3.5 h-3.5 text-[#7A0C0C]" />
                     {viewingProfile.mobileNo}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 font-medium block">
+                  <span className="text-stone-400 font-medium block">
                     {lang === "mr" ? "नोंदणी दिनांक" : "Submitted On"}
                   </span>
-                  <span className="text-slate-900 font-medium flex items-center gap-1.5 mt-0.5">
-                    <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                  <span className="text-stone-900 font-medium flex items-center gap-1.5 mt-1">
+                    <Calendar className="w-3.5 h-3.5 text-[#7A0C0C]" />
                     {formatDateToDDMMYYYY(viewingProfile.createdAt)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 font-medium block">
+                  <span className="text-stone-400 font-medium block">
                     {lang === "mr" ? "शहर" : "City"}
                   </span>
-                  <span className="text-slate-900 font-medium mt-0.5 block">{viewingProfile.city}</span>
+                  <span className="text-stone-900 font-medium mt-1 block">{viewingProfile.city}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 font-medium block">
+                  <span className="text-stone-400 font-medium block">
                     {lang === "mr" ? "राज्य" : "State"}
                   </span>
-                  <span className="text-slate-900 font-medium mt-0.5 block">{viewingProfile.state}</span>
+                  <span className="text-stone-900 font-medium mt-1 block">{viewingProfile.state}</span>
                 </div>
-                <div className="sm:col-span-2">
-                  <span className="text-slate-400 font-medium block">
+                <div className="sm:col-span-2 pt-2 border-t border-amber-100">
+                  <span className="text-stone-400 font-medium block">
                     {lang === "mr" ? "परिसर / संपूर्ण पत्ता" : "Area / Full Address"}
                   </span>
-                  <span className="text-slate-800 font-normal flex items-start gap-1.5 mt-0.5">
-                    <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
+                  <span className="text-stone-800 font-normal flex items-start gap-1.5 mt-1">
+                    <MapPin className="w-3.5 h-3.5 text-[#7A0C0C] shrink-0 mt-0.5" />
                     {viewingProfile.address}
                   </span>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+              {/* Footer Actions */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -1038,22 +1124,29 @@ export default function ManageMatrimonialPage() {
                       setViewingBiodataProfile(viewingProfile);
                       setViewingProfile(null);
                     }}
-                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs rounded-xl flex items-center gap-2 cursor-pointer"
+                    className="px-4 py-2.5 bg-gradient-to-r from-[#7A0C0C] to-[#5E0808] hover:from-[#5E0808] hover:to-[#4A0303] text-white font-medium text-xs rounded-xl flex items-center gap-2 shadow-sm cursor-pointer"
                   >
-                    <FileText className="w-4 h-4" />
+                    <FileText className="w-4 h-4 text-amber-300" />
                     <span>{lang === "mr" ? "बायोडाटा पहा" : "View Biodata"}</span>
                   </button>
 
-                  <a
-                    href={resolveUploadUrl(viewingProfile.biodataUrl)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    download={viewingProfile.biodataName || "biodata.pdf"}
-                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium text-xs rounded-xl flex items-center gap-2"
+                  <button
+                    type="button"
+                    disabled={downloadingId === viewingProfile.id}
+                    onClick={() => handleDownloadBiodata(viewingProfile)}
+                    className="px-4 py-2.5 bg-amber-100 hover:bg-amber-200 text-[#4A0303] border border-amber-300 font-medium text-xs rounded-xl flex items-center gap-2 cursor-pointer disabled:opacity-50"
                   >
                     <Download className="w-4 h-4" />
-                    <span>{lang === "mr" ? "डाउनलोड" : "Download"}</span>
-                  </a>
+                    <span>
+                      {downloadingId === viewingProfile.id
+                        ? lang === "mr"
+                          ? "डाउनलोड होत आहे..."
+                          : "Downloading..."
+                        : lang === "mr"
+                        ? "पीडीएफ डाउनलोड करा"
+                        : "Download Pdf"}
+                    </span>
+                  </button>
                 </div>
 
                 <button
@@ -1062,7 +1155,7 @@ export default function ManageMatrimonialPage() {
                     setDeletingProfile(viewingProfile);
                     setViewingProfile(null);
                   }}
-                  className="px-4 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-medium text-xs rounded-xl flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-medium text-xs rounded-xl flex items-center gap-1.5 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span>{lang === "mr" ? "हटवा" : "Delete"}</span>
@@ -1073,36 +1166,54 @@ export default function ManageMatrimonialPage() {
         </div>
       )}
 
-      {/* View PDF Biodata Modal */}
+      {/* View PDF Biodata Modal (MPTM Maroon & Gold Theme) */}
       {viewingBiodataProfile && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-4xl w-full h-[85vh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
-            <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2 text-sm font-medium truncate">
-                <FileText className="w-4 h-4 text-amber-400 shrink-0" />
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-200">
+          <div className="bg-[#FAF8F5] rounded-3xl max-w-4xl w-full h-[88vh] shadow-2xl border border-amber-900/20 flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="bg-gradient-to-r from-[#4A0303] via-[#650808] to-[#4A0303] text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-amber-500/40 shrink-0">
+              <div className="flex items-center gap-3 text-sm font-medium truncate">
+                <div className="w-9 h-9 rounded-full overflow-hidden border border-amber-400 bg-amber-50/10 flex items-center justify-center shrink-0">
+                  <Image
+                    src="/Navlogo.png"
+                    alt="MPTM Official Logo"
+                    width={36}
+                    height={36}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
                 <span className="truncate">
                   {lang === "mr" ? "बायोडाटा:" : "Biodata:"} {viewingBiodataProfile.candidateName} ({viewingBiodataProfile.biodataName || "biodata.pdf"})
                 </span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={downloadingId === viewingBiodataProfile.id}
+                  onClick={() => handleDownloadBiodata(viewingBiodataProfile)}
+                  className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-[#4A0303] rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{lang === "mr" ? "डाउनलोड" : "Download"}</span>
+                </button>
                 <a
                   href={resolveUploadUrl(viewingBiodataProfile.biodataUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-medium flex items-center gap-1.5"
+                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-medium flex items-center gap-1.5"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>{lang === "mr" ? "उघडा" : "Open"}</span>
                 </a>
                 <button
+                  type="button"
                   onClick={() => setViewingBiodataProfile(null)}
-                  className="p-1.5 hover:bg-white/10 rounded-lg cursor-pointer"
+                  className="p-1.5 bg-white/10 hover:bg-white/20 rounded-xl cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
-            <div className="flex-1 bg-slate-100">
+            <div className="flex-1 bg-stone-100">
               <iframe
                 src={resolveUploadUrl(viewingBiodataProfile.biodataUrl)}
                 title="Candidate Biodata"
@@ -1113,41 +1224,52 @@ export default function ManageMatrimonialPage() {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
+      {/* Delete Confirmation Modal (MPTM Maroon & Gold Theme) */}
       {deletingProfile && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <h3 className="text-lg font-bold text-slate-900">
-              {lang === "mr" ? "विवाह परिचय नोंदणी हटवायची का?" : "Delete Matrimonial Profile?"}
-            </h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              {lang === "mr" ? (
-                <>
-                  तुम्हाला खात्री आहे का की तुम्ही{" "}
-                  <strong className="text-slate-900">{deletingProfile.candidateName}</strong> यांची नोंदणी हटवू इच्छिता? यामुळे त्यांची माहिती, बायोडाटा व फोटो कायमस्वरूपी हटवला जाईल.
-                </>
-              ) : (
-                <>
-                  Are you sure you want to delete the matrimonial profile for{" "}
-                  <strong className="text-slate-900">{deletingProfile.candidateName}</strong>? This will permanently remove their record, biodata, and photo.
-                </>
-              )}
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-[#FAF8F5] rounded-3xl max-w-md w-full shadow-2xl border border-amber-900/20 overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="bg-gradient-to-r from-[#4A0303] via-[#650808] to-[#4A0303] px-5 py-4 text-white flex items-center justify-between border-b-2 border-amber-500/40">
+              <h3 className="text-base font-bold">
+                {lang === "mr" ? "विवाह परिचय नोंदणी हटवायची का?" : "Delete Matrimonial Profile?"}
+              </h3>
               <button
                 type="button"
                 onClick={() => setDeletingProfile(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs rounded-xl cursor-pointer"
+                className="p-1 bg-white/10 hover:bg-white/20 rounded-lg cursor-pointer"
               >
-                {lang === "mr" ? "रद्द करा" : "Cancel"}
+                <X className="w-4 h-4" />
               </button>
-              <button
-                type="button"
-                onClick={handleDeleteProfile}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium text-xs rounded-xl cursor-pointer"
-              >
-                {lang === "mr" ? "नोंदणी हटवा" : "Delete Profile"}
-              </button>
+            </div>
+            <div className="p-6 space-y-5">
+              <p className="text-xs text-stone-700 leading-relaxed">
+                {lang === "mr" ? (
+                  <>
+                    तुम्हाला खात्री आहे का की तुम्ही{" "}
+                    <strong className="text-[#4A0303]">{deletingProfile.candidateName}</strong> यांची नोंदणी हटवू इच्छिता? यामुळे त्यांची माहिती, बायोडाटा व फोटो कायमस्वरूपी हटवला जाईल.
+                  </>
+                ) : (
+                  <>
+                    Are you sure you want to delete the matrimonial profile for{" "}
+                    <strong className="text-[#4A0303]">{deletingProfile.candidateName}</strong>? This will permanently remove their record, biodata, and photo.
+                  </>
+                )}
+              </p>
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDeletingProfile(null)}
+                  className="px-4 py-2 bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 font-medium text-xs rounded-xl cursor-pointer"
+                >
+                  {lang === "mr" ? "रद्द करा" : "Cancel"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteProfile}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium text-xs rounded-xl cursor-pointer"
+                >
+                  {lang === "mr" ? "नोंदणी हटवा" : "Delete Profile"}
+                </button>
+              </div>
             </div>
           </div>
         </div>
