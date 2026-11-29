@@ -1054,7 +1054,7 @@ export default function ManageMatrimonialPage() {
                   alt={viewingProfile.candidateName}
                   className="w-24 h-24 rounded-2xl object-cover border-2 border-amber-300 shadow-sm bg-amber-50 shrink-0"
                 />
-                <div className="text-center sm:text-left">
+                <div className="flex-1 text-center sm:text-left">
                   <h4 className="text-lg font-bold text-[#4A0303]">
                     {viewingProfile.candidateName}
                   </h4>
@@ -1065,11 +1065,11 @@ export default function ManageMatrimonialPage() {
                     <span className="px-3 py-1 bg-amber-50 text-[#7A0C0C] border border-amber-200 rounded-lg text-xs font-medium">
                       {getGenderLabel(viewingProfile.gender)}
                     </span>
-                    <span className="px-3 py-1 bg-white text-slate-800 border border-amber-300 rounded-lg text-xs font-medium">
-                      {getStatusLabel(viewingProfile.status)}
-                    </span>
                   </div>
                 </div>
+                <span className="sm:ml-auto sm:self-start shrink-0 px-3 py-1 bg-amber-50 text-[#7A0C0C] border border-amber-300 rounded-lg text-xs font-medium">
+                  {getStatusLabel(viewingProfile.status)}
+                </span>
               </div>
 
               {/* Personal Info Grid */}
