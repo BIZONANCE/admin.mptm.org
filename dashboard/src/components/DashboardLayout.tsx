@@ -24,6 +24,7 @@ import {
   Megaphone,
   CreditCard,
   UserX,
+  HeartHandshake,
 } from "lucide-react";
 import { MemberRegistration } from "../types";
 import { getDatePart, getTimePart } from "../utils/formatters";
@@ -80,6 +81,14 @@ const sidebarNavItems: SidebarNavItem[] = [
     Icon: Briefcase,
     bg: "#FFE0B2",
     fg: "#8A5300",
+    superAdminOnly: true,
+  },
+  {
+    title: "Matrimonial",
+    path: "/manage-matrimonial",
+    Icon: HeartHandshake,
+    bg: "#FCE4EC",
+    fg: "#AD1457",
     superAdminOnly: true,
   },
   {

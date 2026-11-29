@@ -195,3 +195,21 @@ export interface DeletedMemberItem {
   reason?: string | null;
 }
 
+export interface MatrimonialProfileItem {
+  id: string;
+  candidateName: string;
+  mobileNo: string;
+  age: number;
+  gender: "MALE" | "FEMALE" | string;
+  state: string;
+  city: string;
+  address: string;
+  biodataUrl: string;
+  biodataName?: string | null;
+  photoUrl: string;
+  photoName?: string | null;
+  status: "PENDING" | "APPROVED" | "MATCHED" | "REJECTED" | string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
