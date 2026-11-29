@@ -6,6 +6,7 @@ import {
   HeartHandshake,
   RefreshCw,
   Search,
+  Filter,
   CheckCircle2,
   AlertCircle,
   Trash2,
@@ -27,6 +28,16 @@ import { formatDateToDDMMYYYY } from "../../utils/formatters";
 import { getApiUrl, getMainSiteUrl } from "../../utils/config";
 
 type Language = "mr" | "en";
+type FilterableColumn =
+  | "date"
+  | "candidateName"
+  | "mobileNo"
+  | "age"
+  | "gender"
+  | "state"
+  | "city"
+  | "address"
+  | "status";
 
 export default function ManageMatrimonialPage() {
   const router = useRouter();
@@ -51,6 +62,19 @@ export default function ManageMatrimonialPage() {
     city: "",
     address: "",
     status: "ALL",
+  });
+
+  // Track which column search/filter boxes are open
+  const [openColFilters, setOpenColFilters] = useState<Record<FilterableColumn, boolean>>({
+    date: false,
+    candidateName: false,
+    mobileNo: false,
+    age: false,
+    gender: false,
+    state: false,
+    city: false,
+    address: false,
+    status: false,
   });
 
   // Modal states
@@ -128,6 +152,16 @@ export default function ManageMatrimonialPage() {
   useEffect(() => {
     fetchProfiles();
   }, [API_URL]);
+
+  const toggleColumnFilter = (col: FilterableColumn) => {
+    setOpenColFilters((prev) => ({ ...prev, [col]: !prev[col] }));
+  };
+
+  const isColumnFilterActive = (col: FilterableColumn) => {
+    if (col === "gender") return colFilters.gender !== "ALL";
+    if (col === "status") return colFilters.status !== "ALL";
+    return colFilters[col].trim() !== "";
+  };
 
   const handleStatusChange = async (id: string, newStatus: string) => {
     setUpdatingStatusId(id);
@@ -211,6 +245,12 @@ export default function ManageMatrimonialPage() {
     );
   }, [globalSearch, colFilters]);
 
+  const anyFilterBoxOpen = useMemo(() => {
+    return Object.entries(openColFilters).some(
+      ([col, isOpen]) => isOpen || isColumnFilterActive(col as FilterableColumn)
+    );
+  }, [openColFilters, colFilters]);
+
   const clearAllFilters = () => {
     setGlobalSearch("");
     setColFilters({
@@ -223,6 +263,17 @@ export default function ManageMatrimonialPage() {
       city: "",
       address: "",
       status: "ALL",
+    });
+    setOpenColFilters({
+      date: false,
+      candidateName: false,
+      mobileNo: false,
+      age: false,
+      gender: false,
+      state: false,
+      city: false,
+      address: false,
+      status: false,
     });
   };
 
@@ -276,19 +327,6 @@ export default function ManageMatrimonialPage() {
     };
   }, [profiles]);
 
-  const getStatusBadgeClass = (status: string) => {
-    switch (status) {
-      case "APPROVED":
-        return "bg-emerald-50 text-emerald-700 border-emerald-200";
-      case "MATCHED":
-        return "bg-pink-50 text-pink-700 border-pink-200";
-      case "REJECTED":
-        return "bg-red-50 text-red-700 border-red-200";
-      default:
-        return "bg-amber-50 text-amber-700 border-amber-200";
-    }
-  };
-
   const getStatusLabel = (status: string) => {
     if (lang === "mr") {
       switch (status) {
@@ -322,7 +360,7 @@ export default function ManageMatrimonialPage() {
   };
 
   const colInputClass =
-    "w-full px-2 py-1 bg-white border border-slate-300 rounded-md text-[11px] font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500";
+    "w-full px-2 py-1 bg-white border border-slate-300 rounded-md text-[11px] font-normal text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500";
 
   if (!isSuperAdmin) return null;
 
@@ -332,7 +370,7 @@ export default function ManageMatrimonialPage() {
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <HeartHandshake className="w-7 h-7 text-pink-700" />
+            <HeartHandshake className="w-7 h-7 text-slate-800" />
             <span>{lang === "mr" ? "विवाह परिचय यादी" : "Matrimonial Profiles"}</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -396,7 +434,7 @@ export default function ManageMatrimonialPage() {
       {/* Feedback Banner */}
       {feedbackMsg && (
         <div
-          className={`mb-5 p-3.5 rounded-xl border flex items-center justify-between text-xs font-bold ${
+          className={`mb-5 p-3.5 rounded-xl border flex items-center justify-between text-xs font-medium ${
             feedbackMsg.type === "success"
               ? "bg-emerald-50 border-emerald-200 text-emerald-800"
               : "bg-red-50 border-red-200 text-red-800"
@@ -419,34 +457,34 @@ export default function ManageMatrimonialPage() {
       {/* Summary Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-          <div className="text-xs font-bold text-slate-500">
+          <div className="text-xs font-medium text-slate-500">
             {lang === "mr" ? "एकूण नोंदणी" : "Total Profiles"}
           </div>
-          <div className="text-2xl font-extrabold text-slate-900 mt-1">{stats.total}</div>
+          <div className="text-2xl font-bold text-slate-900 mt-1">{stats.total}</div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-          <div className="text-xs font-bold text-amber-600">
+          <div className="text-xs font-medium text-slate-500">
             {lang === "mr" ? "प्रलंबित" : "Pending"}
           </div>
-          <div className="text-2xl font-extrabold text-amber-700 mt-1">{stats.pending}</div>
+          <div className="text-2xl font-bold text-slate-900 mt-1">{stats.pending}</div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-          <div className="text-xs font-bold text-emerald-600">
+          <div className="text-xs font-medium text-slate-500">
             {lang === "mr" ? "मंजूर" : "Approved"}
           </div>
-          <div className="text-2xl font-extrabold text-emerald-700 mt-1">{stats.approved}</div>
+          <div className="text-2xl font-bold text-slate-900 mt-1">{stats.approved}</div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-          <div className="text-xs font-bold text-blue-600">
+          <div className="text-xs font-medium text-slate-500">
             {lang === "mr" ? "पुरुष / वर" : "Male"}
           </div>
-          <div className="text-2xl font-extrabold text-blue-700 mt-1">{stats.male}</div>
+          <div className="text-2xl font-bold text-slate-900 mt-1">{stats.male}</div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-          <div className="text-xs font-bold text-pink-600">
+          <div className="text-xs font-medium text-slate-500">
             {lang === "mr" ? "स्त्री / वधू" : "Female"}
           </div>
-          <div className="text-2xl font-extrabold text-pink-700 mt-1">{stats.female}</div>
+          <div className="text-2xl font-bold text-slate-900 mt-1">{stats.female}</div>
         </div>
       </div>
 
@@ -463,7 +501,7 @@ export default function ManageMatrimonialPage() {
                 ? "नाव, मोबाईल, वय, शहर, राज्य किंवा पत्ता शोधा..."
                 : "Search by name, mobile, age, city, state, or address..."
             }
-            className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+            className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-normal text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
           />
         </div>
 
@@ -472,229 +510,407 @@ export default function ManageMatrimonialPage() {
             <button
               type="button"
               onClick={clearAllFilters}
-              className="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+              className="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{lang === "mr" ? "फिल्टर काढा" : "Clear Filters"}</span>
             </button>
           )}
-          <span className="px-3 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold">
+          <span className="px-3 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-medium">
             {filteredProfiles.length} {lang === "mr" ? "नोंदणी" : "Profiles"}
           </span>
         </div>
       </div>
 
-      {/* Single-Row Table with Per-Column Filters Below Titles */}
+      {/* Single-Row Table Matching Member Registrations UI */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              {/* Row 1: Column Titles */}
-              <tr className="bg-[#EBF1FA] text-slate-700 text-xs font-semibold border-b border-slate-200 whitespace-nowrap">
-                <th className="py-2.5 px-2.5 text-center">{lang === "mr" ? "अ.क्र." : "#"}</th>
-                <th className="py-2.5 px-3 text-left">{lang === "mr" ? "दिनांक" : "Date"}</th>
+              {/* Row 1: Column Titles with Search/Filter Icons Next to Each Title */}
+              <tr className="bg-[#EBF1FA] text-slate-700 text-xs font-medium border-b border-slate-200 whitespace-nowrap">
+                <th className="py-2.5 px-2.5 w-8 text-center">{lang === "mr" ? "अ.क्र." : "#"}</th>
+
+                <th className="py-2.5 px-3 text-left">
+                  <div className="inline-flex items-center gap-1.5">
+                    <span>{lang === "mr" ? "दिनांक" : "Date"}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleColumnFilter("date")}
+                      title={lang === "mr" ? "दिनांक शोधा" : "Search date"}
+                      className={`p-1 rounded hover:bg-slate-200/70 transition cursor-pointer ${
+                        openColFilters.date || isColumnFilterActive("date")
+                          ? "text-amber-700 bg-amber-100/70"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      <Search className="w-3 h-3" />
+                    </button>
+                  </div>
+                </th>
+
                 <th className="py-2.5 px-3 text-center">{lang === "mr" ? "फोटो" : "Photo"}</th>
-                <th className="py-2.5 px-3 text-left">{lang === "mr" ? "उमेदवाराचे नाव" : "Candidate Name"}</th>
-                <th className="py-2.5 px-3 text-left">{lang === "mr" ? "मोबाईल क्र." : "Mobile No."}</th>
-                <th className="py-2.5 px-3 text-center">{lang === "mr" ? "वय" : "Age"}</th>
-                <th className="py-2.5 px-3 text-left">{lang === "mr" ? "लिंग" : "Gender"}</th>
-                <th className="py-2.5 px-3 text-left">{lang === "mr" ? "राज्य" : "State"}</th>
-                <th className="py-2.5 px-3 text-left">{lang === "mr" ? "शहर" : "City"}</th>
-                <th className="py-2.5 px-3 text-left">{lang === "mr" ? "पत्ता" : "Address"}</th>
+
+                <th className="py-2.5 px-3 text-left">
+                  <div className="inline-flex items-center gap-1.5">
+                    <span>{lang === "mr" ? "उमेदवाराचे नाव" : "Candidate Name"}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleColumnFilter("candidateName")}
+                      title={lang === "mr" ? "नाव शोधा" : "Search name"}
+                      className={`p-1 rounded hover:bg-slate-200/70 transition cursor-pointer ${
+                        openColFilters.candidateName || isColumnFilterActive("candidateName")
+                          ? "text-amber-700 bg-amber-100/70"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      <Search className="w-3 h-3" />
+                    </button>
+                  </div>
+                </th>
+
+                <th className="py-2.5 px-3 text-left">
+                  <div className="inline-flex items-center gap-1.5">
+                    <span>{lang === "mr" ? "मोबाईल क्र." : "Mobile No."}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleColumnFilter("mobileNo")}
+                      title={lang === "mr" ? "मोबाईल शोधा" : "Search mobile"}
+                      className={`p-1 rounded hover:bg-slate-200/70 transition cursor-pointer ${
+                        openColFilters.mobileNo || isColumnFilterActive("mobileNo")
+                          ? "text-amber-700 bg-amber-100/70"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      <Search className="w-3 h-3" />
+                    </button>
+                  </div>
+                </th>
+
+                <th className="py-2.5 px-3 text-center">
+                  <div className="inline-flex items-center gap-1.5">
+                    <span>{lang === "mr" ? "वय" : "Age"}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleColumnFilter("age")}
+                      title={lang === "mr" ? "वय शोधा" : "Search age"}
+                      className={`p-1 rounded hover:bg-slate-200/70 transition cursor-pointer ${
+                        openColFilters.age || isColumnFilterActive("age")
+                          ? "text-amber-700 bg-amber-100/70"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      <Search className="w-3 h-3" />
+                    </button>
+                  </div>
+                </th>
+
+                <th className="py-2.5 px-3 text-left">
+                  <div className="inline-flex items-center gap-1.5">
+                    <span>{lang === "mr" ? "लिंग" : "Gender"}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleColumnFilter("gender")}
+                      title={lang === "mr" ? "लिंग फिल्टर" : "Filter gender"}
+                      className={`p-1 rounded hover:bg-slate-200/70 transition cursor-pointer ${
+                        openColFilters.gender || isColumnFilterActive("gender")
+                          ? "text-amber-700 bg-amber-100/70"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      <Filter className="w-3 h-3" />
+                    </button>
+                  </div>
+                </th>
+
+                <th className="py-2.5 px-3 text-left">
+                  <div className="inline-flex items-center gap-1.5">
+                    <span>{lang === "mr" ? "राज्य" : "State"}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleColumnFilter("state")}
+                      title={lang === "mr" ? "राज्य शोधा" : "Search state"}
+                      className={`p-1 rounded hover:bg-slate-200/70 transition cursor-pointer ${
+                        openColFilters.state || isColumnFilterActive("state")
+                          ? "text-amber-700 bg-amber-100/70"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      <Search className="w-3 h-3" />
+                    </button>
+                  </div>
+                </th>
+
+                <th className="py-2.5 px-3 text-left">
+                  <div className="inline-flex items-center gap-1.5">
+                    <span>{lang === "mr" ? "शहर" : "City"}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleColumnFilter("city")}
+                      title={lang === "mr" ? "शहर शोधा" : "Search city"}
+                      className={`p-1 rounded hover:bg-slate-200/70 transition cursor-pointer ${
+                        openColFilters.city || isColumnFilterActive("city")
+                          ? "text-amber-700 bg-amber-100/70"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      <Search className="w-3 h-3" />
+                    </button>
+                  </div>
+                </th>
+
+                <th className="py-2.5 px-3 text-left">
+                  <div className="inline-flex items-center gap-1.5">
+                    <span>{lang === "mr" ? "पत्ता" : "Address"}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleColumnFilter("address")}
+                      title={lang === "mr" ? "पत्ता शोधा" : "Search address"}
+                      className={`p-1 rounded hover:bg-slate-200/70 transition cursor-pointer ${
+                        openColFilters.address || isColumnFilterActive("address")
+                          ? "text-amber-700 bg-amber-100/70"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      <Search className="w-3 h-3" />
+                    </button>
+                  </div>
+                </th>
+
                 <th className="py-2.5 px-3 text-center">{lang === "mr" ? "बायोडाटा" : "Biodata"}</th>
-                <th className="py-2.5 px-3 text-left">{lang === "mr" ? "स्थिती" : "Status"}</th>
+
+                <th className="py-2.5 px-3 text-left">
+                  <div className="inline-flex items-center gap-1.5">
+                    <span>{lang === "mr" ? "स्थिती" : "Status"}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleColumnFilter("status")}
+                      title={lang === "mr" ? "स्थिती फिल्टर" : "Filter status"}
+                      className={`p-1 rounded hover:bg-slate-200/70 transition cursor-pointer ${
+                        openColFilters.status || isColumnFilterActive("status")
+                          ? "text-amber-700 bg-amber-100/70"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      <Filter className="w-3 h-3" />
+                    </button>
+                  </div>
+                </th>
+
                 <th className="py-2.5 px-3 text-right">{lang === "mr" ? "कृती" : "Actions"}</th>
               </tr>
 
-              {/* Row 2: Per-Column Search & Filter Inputs Below Each Title */}
-              <tr className="bg-slate-50 border-b border-slate-200 whitespace-nowrap">
-                <th className="py-2 px-2 text-center text-[11px] font-medium text-slate-400">—</th>
-                <th className="py-2 px-2 min-w-[100px]">
-                  <input
-                    type="text"
-                    value={colFilters.date}
-                    onChange={(e) => setColFilters((prev) => ({ ...prev, date: e.target.value }))}
-                    placeholder={lang === "mr" ? "दिनांक..." : "Date..."}
-                    className={colInputClass}
-                  />
-                </th>
-                <th className="py-2 px-2 text-center text-[11px] font-medium text-slate-400">—</th>
-                <th className="py-2 px-2 min-w-[140px]">
-                  <input
-                    type="text"
-                    value={colFilters.candidateName}
-                    onChange={(e) => setColFilters((prev) => ({ ...prev, candidateName: e.target.value }))}
-                    placeholder={lang === "mr" ? "नाव शोधा..." : "Search name..."}
-                    className={colInputClass}
-                  />
-                </th>
-                <th className="py-2 px-2 min-w-[115px]">
-                  <input
-                    type="text"
-                    value={colFilters.mobileNo}
-                    onChange={(e) => setColFilters((prev) => ({ ...prev, mobileNo: e.target.value }))}
-                    placeholder={lang === "mr" ? "मोबाईल..." : "Mobile..."}
-                    className={colInputClass}
-                  />
-                </th>
-                <th className="py-2 px-2 min-w-[70px]">
-                  <input
-                    type="text"
-                    value={colFilters.age}
-                    onChange={(e) => setColFilters((prev) => ({ ...prev, age: e.target.value }))}
-                    placeholder={lang === "mr" ? "वय..." : "Age..."}
-                    className={`${colInputClass} text-center`}
-                  />
-                </th>
-                <th className="py-2 px-2 min-w-[105px]">
-                  <select
-                    value={colFilters.gender}
-                    onChange={(e) => setColFilters((prev) => ({ ...prev, gender: e.target.value }))}
-                    className={`${colInputClass} cursor-pointer`}
-                  >
-                    <option value="ALL">{lang === "mr" ? "सर्व" : "All"}</option>
-                    <option value="MALE">{lang === "mr" ? "पुरुष / वर" : "Male"}</option>
-                    <option value="FEMALE">{lang === "mr" ? "स्त्री / वधू" : "Female"}</option>
-                  </select>
-                </th>
-                <th className="py-2 px-2 min-w-[110px]">
-                  <input
-                    type="text"
-                    value={colFilters.state}
-                    onChange={(e) => setColFilters((prev) => ({ ...prev, state: e.target.value }))}
-                    placeholder={lang === "mr" ? "राज्य..." : "State..."}
-                    className={colInputClass}
-                  />
-                </th>
-                <th className="py-2 px-2 min-w-[110px]">
-                  <input
-                    type="text"
-                    value={colFilters.city}
-                    onChange={(e) => setColFilters((prev) => ({ ...prev, city: e.target.value }))}
-                    placeholder={lang === "mr" ? "शहर..." : "City..."}
-                    className={colInputClass}
-                  />
-                </th>
-                <th className="py-2 px-2 min-w-[150px]">
-                  <input
-                    type="text"
-                    value={colFilters.address}
-                    onChange={(e) => setColFilters((prev) => ({ ...prev, address: e.target.value }))}
-                    placeholder={lang === "mr" ? "पत्ता शोधा..." : "Address..."}
-                    className={colInputClass}
-                  />
-                </th>
-                <th className="py-2 px-2 text-center text-[11px] font-medium text-slate-400">—</th>
-                <th className="py-2 px-2 min-w-[115px]">
-                  <select
-                    value={colFilters.status}
-                    onChange={(e) => setColFilters((prev) => ({ ...prev, status: e.target.value }))}
-                    className={`${colInputClass} cursor-pointer`}
-                  >
-                    <option value="ALL">{lang === "mr" ? "सर्व" : "All"}</option>
-                    <option value="PENDING">{lang === "mr" ? "प्रलंबित" : "Pending"}</option>
-                    <option value="APPROVED">{lang === "mr" ? "मंजूर" : "Approved"}</option>
-                    <option value="MATCHED">{lang === "mr" ? "जुळलेले" : "Matched"}</option>
-                    <option value="REJECTED">{lang === "mr" ? "नाकारलेले" : "Rejected"}</option>
-                  </select>
-                </th>
-                <th className="py-2 px-2 text-right">
-                  {hasActiveFilters && (
-                    <button
-                      type="button"
-                      onClick={clearAllFilters}
-                      className="px-2 py-1 text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 rounded border border-amber-200 cursor-pointer"
-                    >
-                      {lang === "mr" ? "रीसेट" : "Reset"}
-                    </button>
-                  )}
-                </th>
-              </tr>
+              {/* Row 2: Shown When Any Column Search/Filter Icon Is Clicked */}
+              {anyFilterBoxOpen && (
+                <tr className="bg-slate-50/90 border-b border-slate-200 whitespace-nowrap">
+                  <th className="py-1.5 px-2 text-center text-[11px] font-normal text-slate-400"></th>
+                  <th className="py-1.5 px-2 min-w-[100px]">
+                    {(openColFilters.date || isColumnFilterActive("date")) && (
+                      <input
+                        type="text"
+                        autoFocus={openColFilters.date}
+                        value={colFilters.date}
+                        onChange={(e) => setColFilters((prev) => ({ ...prev, date: e.target.value }))}
+                        placeholder={lang === "mr" ? "दिनांक..." : "Date..."}
+                        className={colInputClass}
+                      />
+                    )}
+                  </th>
+                  <th className="py-1.5 px-2"></th>
+                  <th className="py-1.5 px-2 min-w-[140px]">
+                    {(openColFilters.candidateName || isColumnFilterActive("candidateName")) && (
+                      <input
+                        type="text"
+                        autoFocus={openColFilters.candidateName}
+                        value={colFilters.candidateName}
+                        onChange={(e) => setColFilters((prev) => ({ ...prev, candidateName: e.target.value }))}
+                        placeholder={lang === "mr" ? "नाव शोधा..." : "Search name..."}
+                        className={colInputClass}
+                      />
+                    )}
+                  </th>
+                  <th className="py-1.5 px-2 min-w-[115px]">
+                    {(openColFilters.mobileNo || isColumnFilterActive("mobileNo")) && (
+                      <input
+                        type="text"
+                        autoFocus={openColFilters.mobileNo}
+                        value={colFilters.mobileNo}
+                        onChange={(e) => setColFilters((prev) => ({ ...prev, mobileNo: e.target.value }))}
+                        placeholder={lang === "mr" ? "मोबाईल..." : "Mobile..."}
+                        className={colInputClass}
+                      />
+                    )}
+                  </th>
+                  <th className="py-1.5 px-2 min-w-[70px]">
+                    {(openColFilters.age || isColumnFilterActive("age")) && (
+                      <input
+                        type="text"
+                        autoFocus={openColFilters.age}
+                        value={colFilters.age}
+                        onChange={(e) => setColFilters((prev) => ({ ...prev, age: e.target.value }))}
+                        placeholder={lang === "mr" ? "वय..." : "Age..."}
+                        className={`${colInputClass} text-center`}
+                      />
+                    )}
+                  </th>
+                  <th className="py-1.5 px-2 min-w-[105px]">
+                    {(openColFilters.gender || isColumnFilterActive("gender")) && (
+                      <select
+                        value={colFilters.gender}
+                        onChange={(e) => setColFilters((prev) => ({ ...prev, gender: e.target.value }))}
+                        className={`${colInputClass} cursor-pointer`}
+                      >
+                        <option value="ALL">{lang === "mr" ? "सर्व" : "All"}</option>
+                        <option value="MALE">{lang === "mr" ? "पुरुष / वर" : "Male"}</option>
+                        <option value="FEMALE">{lang === "mr" ? "स्त्री / वधू" : "Female"}</option>
+                      </select>
+                    )}
+                  </th>
+                  <th className="py-1.5 px-2 min-w-[110px]">
+                    {(openColFilters.state || isColumnFilterActive("state")) && (
+                      <input
+                        type="text"
+                        autoFocus={openColFilters.state}
+                        value={colFilters.state}
+                        onChange={(e) => setColFilters((prev) => ({ ...prev, state: e.target.value }))}
+                        placeholder={lang === "mr" ? "राज्य..." : "State..."}
+                        className={colInputClass}
+                      />
+                    )}
+                  </th>
+                  <th className="py-1.5 px-2 min-w-[110px]">
+                    {(openColFilters.city || isColumnFilterActive("city")) && (
+                      <input
+                        type="text"
+                        autoFocus={openColFilters.city}
+                        value={colFilters.city}
+                        onChange={(e) => setColFilters((prev) => ({ ...prev, city: e.target.value }))}
+                        placeholder={lang === "mr" ? "शहर..." : "City..."}
+                        className={colInputClass}
+                      />
+                    )}
+                  </th>
+                  <th className="py-1.5 px-2 min-w-[140px]">
+                    {(openColFilters.address || isColumnFilterActive("address")) && (
+                      <input
+                        type="text"
+                        autoFocus={openColFilters.address}
+                        value={colFilters.address}
+                        onChange={(e) => setColFilters((prev) => ({ ...prev, address: e.target.value }))}
+                        placeholder={lang === "mr" ? "पत्ता शोधा..." : "Address..."}
+                        className={colInputClass}
+                      />
+                    )}
+                  </th>
+                  <th className="py-1.5 px-2"></th>
+                  <th className="py-1.5 px-2 min-w-[115px]">
+                    {(openColFilters.status || isColumnFilterActive("status")) && (
+                      <select
+                        value={colFilters.status}
+                        onChange={(e) => setColFilters((prev) => ({ ...prev, status: e.target.value }))}
+                        className={`${colInputClass} cursor-pointer`}
+                      >
+                        <option value="ALL">{lang === "mr" ? "सर्व" : "All"}</option>
+                        <option value="PENDING">{lang === "mr" ? "प्रलंबित" : "Pending"}</option>
+                        <option value="APPROVED">{lang === "mr" ? "मंजूर" : "Approved"}</option>
+                        <option value="MATCHED">{lang === "mr" ? "जुळलेले" : "Matched"}</option>
+                        <option value="REJECTED">{lang === "mr" ? "नाकारलेले" : "Rejected"}</option>
+                      </select>
+                    )}
+                  </th>
+                  <th className="py-1.5 px-2 text-right">
+                    {hasActiveFilters && (
+                      <button
+                        type="button"
+                        onClick={clearAllFilters}
+                        className="px-2 py-1 text-[11px] font-normal text-amber-700 hover:text-amber-900 bg-amber-50 rounded border border-amber-200 cursor-pointer"
+                      >
+                        {lang === "mr" ? "रीसेट" : "Reset"}
+                      </button>
+                    )}
+                  </th>
+                </tr>
+              )}
             </thead>
 
-            <tbody className="divide-y divide-slate-100 text-xs text-slate-800">
+            <tbody className="divide-y divide-slate-100 text-xs text-slate-800 font-normal">
               {isLoading ? (
                 [...Array(5)].map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    <td colSpan={13} className="py-3.5 px-4">
-                      <div className="h-4 bg-slate-100 rounded w-full" />
+                    <td colSpan={13} className="py-3 px-4">
+                      <div className="h-3.5 bg-slate-200 rounded w-full" />
                     </td>
                   </tr>
                 ))
               ) : filteredProfiles.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="py-12 text-center text-slate-500 text-sm font-medium">
+                  <td colSpan={13} className="p-12 text-center text-slate-500 italic">
                     {lang === "mr"
                       ? "कोणतीही विवाह परिचय नोंदणी आढळली नाही."
-                      : "No matrimonial profiles found matching your filters."}
+                      : "No matching matrimonial profiles found."}
                   </td>
                 </tr>
               ) : (
                 filteredProfiles.map((profile, idx) => (
-                  <tr key={profile.id} className="hover:bg-slate-50/70 transition whitespace-nowrap">
-                    <td className="py-2.5 px-2.5 text-center font-bold text-slate-400">
+                  <tr
+                    key={profile.id}
+                    onClick={() => setViewingProfile(profile)}
+                    className="hover:bg-amber-50/70 transition cursor-pointer border-b border-slate-100/80 whitespace-nowrap"
+                    title={lang === "mr" ? "संपूर्ण माहिती पाहण्यासाठी क्लिक करा" : "Click to view full details"}
+                  >
+                    <td className="py-2.5 px-2.5 text-center text-slate-400 font-normal">
                       {idx + 1}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-600 font-medium">
+                    <td className="py-2.5 px-3 text-slate-800 font-normal">
                       {formatDateToDDMMYYYY(profile.createdAt)}
                     </td>
                     <td className="py-2.5 px-3 text-center">
                       <img
                         src={resolveUploadUrl(profile.photoUrl)}
                         alt={profile.candidateName}
-                        className="w-9 h-9 rounded-lg object-cover border border-slate-200 mx-auto bg-slate-100"
+                        className="w-8 h-8 rounded-lg object-cover border border-slate-200 mx-auto bg-slate-100"
                       />
                     </td>
-                    <td className="py-2.5 px-3 font-bold text-slate-900">
+                    <td className="py-2.5 px-3 text-slate-800 font-normal">
                       {profile.candidateName}
                     </td>
-                    <td className="py-2.5 px-3 font-mono font-bold text-slate-700">
+                    <td className="py-2.5 px-3 text-slate-800 font-normal">
                       {profile.mobileNo}
                     </td>
-                    <td className="py-2.5 px-3 text-center font-semibold text-slate-800">
+                    <td className="py-2.5 px-3 text-center text-slate-800 font-normal">
                       {profile.age} {lang === "mr" ? "वर्षे" : "yrs"}
                     </td>
-                    <td className="py-2.5 px-3">
-                      <span
-                        className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-bold ${
-                          profile.gender === "MALE"
-                            ? "bg-blue-50 text-blue-700"
-                            : "bg-pink-50 text-pink-700"
-                        }`}
-                      >
-                        {getGenderLabel(profile.gender)}
-                      </span>
+                    <td className="py-2.5 px-3 text-slate-800 font-normal">
+                      {getGenderLabel(profile.gender)}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-700 font-medium">
+                    <td className="py-2.5 px-3 text-slate-800 font-normal">
                       {profile.state}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-800 font-semibold">
+                    <td className="py-2.5 px-3 text-slate-800 font-normal">
                       {profile.city}
                     </td>
                     <td
-                      className="py-2.5 px-3 text-slate-600 max-w-[200px] truncate"
+                      className="py-2.5 px-3 text-slate-800 font-normal max-w-[200px] truncate"
                       title={profile.address}
                     >
                       {profile.address}
                     </td>
-                    <td className="py-2.5 px-3 text-center">
+                    <td className="py-2.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
                         onClick={() => setViewingBiodataProfile(profile)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg font-bold text-[11px] transition cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-lg font-normal text-xs transition cursor-pointer"
                       >
-                        <FileText className="w-3.5 h-3.5" />
+                        <FileText className="w-3.5 h-3.5 text-slate-600" />
                         <span>{lang === "mr" ? "बायोडाटा पहा" : "View Pdf"}</span>
                       </button>
                     </td>
-                    <td className="py-2.5 px-3">
+                    <td className="py-2.5 px-3" onClick={(e) => e.stopPropagation()}>
                       <select
                         value={profile.status}
                         disabled={updatingStatusId === profile.id}
                         onChange={(e) => handleStatusChange(profile.id, e.target.value)}
-                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold focus:outline-none cursor-pointer ${getStatusBadgeClass(
-                          profile.status
-                        )}`}
+                        className="px-2 py-1 bg-white rounded-lg border border-slate-200 text-xs font-normal text-slate-800 focus:outline-none cursor-pointer"
                       >
                         <option value="PENDING">{lang === "mr" ? "प्रलंबित" : "Pending"}</option>
                         <option value="APPROVED">{lang === "mr" ? "मंजूर" : "Approved"}</option>
@@ -702,7 +918,7 @@ export default function ManageMatrimonialPage() {
                         <option value="REJECTED">{lang === "mr" ? "नाकारलेले" : "Rejected"}</option>
                       </select>
                     </td>
-                    <td className="py-2.5 px-3 text-right">
+                    <td className="py-2.5 px-3 text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
@@ -736,7 +952,7 @@ export default function ManageMatrimonialPage() {
           <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
             <div className="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2 font-bold text-sm">
-                <User className="w-4 h-4 text-pink-400" />
+                <User className="w-4 h-4 text-amber-400" />
                 <span>{lang === "mr" ? "उमेदवाराची संपूर्ण माहिती" : "Candidate Profile Details"}</span>
               </div>
               <button
@@ -752,30 +968,20 @@ export default function ManageMatrimonialPage() {
                 <img
                   src={resolveUploadUrl(viewingProfile.photoUrl)}
                   alt={viewingProfile.candidateName}
-                  className="w-24 h-24 rounded-2xl object-cover border-2 border-pink-200 shadow-sm bg-slate-100"
+                  className="w-24 h-24 rounded-2xl object-cover border border-slate-200 shadow-sm bg-slate-100"
                 />
                 <div>
-                  <h3 className="text-lg font-extrabold text-slate-900">
+                  <h3 className="text-lg font-bold text-slate-900">
                     {viewingProfile.candidateName}
                   </h3>
                   <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                    <span className="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-bold">
+                    <span className="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-medium">
                       {lang === "mr" ? "वय:" : "Age:"} {viewingProfile.age} {lang === "mr" ? "वर्षे" : "yrs"}
                     </span>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-md text-xs font-bold ${
-                        viewingProfile.gender === "MALE"
-                          ? "bg-blue-50 text-blue-700"
-                          : "bg-pink-50 text-pink-700"
-                      }`}
-                    >
+                    <span className="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-medium">
                       {getGenderLabel(viewingProfile.gender)}
                     </span>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-md border text-xs font-bold ${getStatusBadgeClass(
-                        viewingProfile.status
-                      )}`}
-                    >
+                    <span className="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-medium">
                       {getStatusLabel(viewingProfile.status)}
                     </span>
                   </div>
@@ -784,40 +990,40 @@ export default function ManageMatrimonialPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <div>
-                  <span className="text-slate-400 font-bold block">
+                  <span className="text-slate-400 font-medium block">
                     {lang === "mr" ? "मोबाईल क्रमांक" : "Mobile Number"}
                   </span>
-                  <span className="text-slate-900 font-bold flex items-center gap-1.5 mt-0.5">
+                  <span className="text-slate-900 font-medium flex items-center gap-1.5 mt-0.5">
                     <Phone className="w-3.5 h-3.5 text-slate-500" />
                     {viewingProfile.mobileNo}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 font-bold block">
+                  <span className="text-slate-400 font-medium block">
                     {lang === "mr" ? "नोंदणी दिनांक" : "Submitted On"}
                   </span>
-                  <span className="text-slate-900 font-bold flex items-center gap-1.5 mt-0.5">
+                  <span className="text-slate-900 font-medium flex items-center gap-1.5 mt-0.5">
                     <Calendar className="w-3.5 h-3.5 text-slate-500" />
                     {formatDateToDDMMYYYY(viewingProfile.createdAt)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 font-bold block">
+                  <span className="text-slate-400 font-medium block">
                     {lang === "mr" ? "शहर" : "City"}
                   </span>
-                  <span className="text-slate-900 font-bold mt-0.5 block">{viewingProfile.city}</span>
+                  <span className="text-slate-900 font-medium mt-0.5 block">{viewingProfile.city}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 font-bold block">
+                  <span className="text-slate-400 font-medium block">
                     {lang === "mr" ? "राज्य" : "State"}
                   </span>
-                  <span className="text-slate-900 font-bold mt-0.5 block">{viewingProfile.state}</span>
+                  <span className="text-slate-900 font-medium mt-0.5 block">{viewingProfile.state}</span>
                 </div>
                 <div className="sm:col-span-2">
-                  <span className="text-slate-400 font-bold block">
+                  <span className="text-slate-400 font-medium block">
                     {lang === "mr" ? "परिसर / संपूर्ण पत्ता" : "Area / Full Address"}
                   </span>
-                  <span className="text-slate-800 font-medium flex items-start gap-1.5 mt-0.5">
+                  <span className="text-slate-800 font-normal flex items-start gap-1.5 mt-0.5">
                     <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
                     {viewingProfile.address}
                   </span>
@@ -832,7 +1038,7 @@ export default function ManageMatrimonialPage() {
                       setViewingBiodataProfile(viewingProfile);
                       setViewingProfile(null);
                     }}
-                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl flex items-center gap-2 cursor-pointer"
+                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs rounded-xl flex items-center gap-2 cursor-pointer"
                   >
                     <FileText className="w-4 h-4" />
                     <span>{lang === "mr" ? "बायोडाटा पहा" : "View Biodata"}</span>
@@ -843,7 +1049,7 @@ export default function ManageMatrimonialPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     download={viewingProfile.biodataName || "biodata.pdf"}
-                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl flex items-center gap-2"
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium text-xs rounded-xl flex items-center gap-2"
                   >
                     <Download className="w-4 h-4" />
                     <span>{lang === "mr" ? "डाउनलोड" : "Download"}</span>
@@ -856,7 +1062,7 @@ export default function ManageMatrimonialPage() {
                     setDeletingProfile(viewingProfile);
                     setViewingProfile(null);
                   }}
-                  className="px-4 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-medium text-xs rounded-xl flex items-center gap-1.5 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span>{lang === "mr" ? "हटवा" : "Delete"}</span>
@@ -872,8 +1078,8 @@ export default function ManageMatrimonialPage() {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-4xl w-full h-[85vh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
             <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2 text-sm font-bold truncate">
-                <FileText className="w-4 h-4 text-red-400 shrink-0" />
+              <div className="flex items-center gap-2 text-sm font-medium truncate">
+                <FileText className="w-4 h-4 text-amber-400 shrink-0" />
                 <span className="truncate">
                   {lang === "mr" ? "बायोडाटा:" : "Biodata:"} {viewingBiodataProfile.candidateName} ({viewingBiodataProfile.biodataName || "biodata.pdf"})
                 </span>
@@ -883,7 +1089,7 @@ export default function ManageMatrimonialPage() {
                   href={resolveUploadUrl(viewingBiodataProfile.biodataUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-bold flex items-center gap-1.5"
+                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-medium flex items-center gap-1.5"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>{lang === "mr" ? "उघडा" : "Open"}</span>
@@ -911,7 +1117,7 @@ export default function ManageMatrimonialPage() {
       {deletingProfile && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <h3 className="text-lg font-extrabold text-slate-900">
+            <h3 className="text-lg font-bold text-slate-900">
               {lang === "mr" ? "विवाह परिचय नोंदणी हटवायची का?" : "Delete Matrimonial Profile?"}
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
@@ -931,14 +1137,14 @@ export default function ManageMatrimonialPage() {
               <button
                 type="button"
                 onClick={() => setDeletingProfile(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs rounded-xl cursor-pointer"
               >
                 {lang === "mr" ? "रद्द करा" : "Cancel"}
               </button>
               <button
                 type="button"
                 onClick={handleDeleteProfile}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl cursor-pointer"
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium text-xs rounded-xl cursor-pointer"
               >
                 {lang === "mr" ? "नोंदणी हटवा" : "Delete Profile"}
               </button>
