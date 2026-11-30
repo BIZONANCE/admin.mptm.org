@@ -33,8 +33,9 @@ type FilterableColumn =
   | "date"
   | "candidateName"
   | "mobileNo"
-  | "age"
+  | "dob"
   | "gender"
+  | "maritalStatus"
   | "state"
   | "city"
   | "address"
@@ -57,8 +58,9 @@ export default function ManageMatrimonialPage() {
     date: "",
     candidateName: "",
     mobileNo: "",
-    age: "",
+    dob: "",
     gender: "ALL",
+    maritalStatus: "ALL",
     state: "",
     city: "",
     address: "",
@@ -70,8 +72,9 @@ export default function ManageMatrimonialPage() {
     date: false,
     candidateName: false,
     mobileNo: false,
-    age: false,
+    dob: false,
     gender: false,
+    maritalStatus: false,
     state: false,
     city: false,
     address: false,
@@ -227,6 +230,7 @@ export default function ManageMatrimonialPage() {
 
   const isColumnFilterActive = (col: FilterableColumn) => {
     if (col === "gender") return colFilters.gender !== "ALL";
+    if (col === "maritalStatus") return colFilters.maritalStatus !== "ALL";
     if (col === "status") return colFilters.status !== "ALL";
     return colFilters[col].trim() !== "";
   };
@@ -304,8 +308,9 @@ export default function ManageMatrimonialPage() {
       colFilters.date.trim() !== "" ||
       colFilters.candidateName.trim() !== "" ||
       colFilters.mobileNo.trim() !== "" ||
-      colFilters.age.trim() !== "" ||
+      colFilters.dob.trim() !== "" ||
       colFilters.gender !== "ALL" ||
+      colFilters.maritalStatus !== "ALL" ||
       colFilters.state.trim() !== "" ||
       colFilters.city.trim() !== "" ||
       colFilters.address.trim() !== "" ||
@@ -325,8 +330,9 @@ export default function ManageMatrimonialPage() {
       date: "",
       candidateName: "",
       mobileNo: "",
-      age: "",
+      dob: "",
       gender: "ALL",
+      maritalStatus: "ALL",
       state: "",
       city: "",
       address: "",
@@ -336,8 +342,9 @@ export default function ManageMatrimonialPage() {
       date: false,
       candidateName: false,
       mobileNo: false,
-      age: false,
+      dob: false,
       gender: false,
+      maritalStatus: false,
       state: false,
       city: false,
       address: false,
@@ -345,26 +352,46 @@ export default function ManageMatrimonialPage() {
     });
   };
 
+  const getMaritalStatusLabel = (maritalStatus?: string | null) => {
+    const val = String(maritalStatus || "UNMARRIED").toUpperCase();
+    if (lang === "mr") {
+      return val === "DIVORCED" ? "विभक्त" : "अविवाहित";
+    }
+    return val === "DIVORCED" ? "Divorced" : "Unmarried";
+  };
+
+  const formatDobDisplay = (profile: MatrimonialProfileItem) => {
+    if (profile.dob && profile.dob.trim()) return profile.dob.trim();
+    if (profile.age) return `${profile.age} ${lang === "mr" ? "वर्षे" : "yrs"}`;
+    return "-";
+  };
+
   const filteredProfiles = useMemo(() => {
     const gq = globalSearch.trim().toLowerCase();
     const fDate = colFilters.date.trim().toLowerCase();
     const fName = colFilters.candidateName.trim().toLowerCase();
     const fMobile = colFilters.mobileNo.trim().toLowerCase();
-    const fAge = colFilters.age.trim().toLowerCase();
+    const rawDobFilter = colFilters.dob.trim();
+    const fDob = /^\d{4}-\d{2}-\d{2}$/.test(rawDobFilter)
+      ? rawDobFilter.split("-").reverse().join("/").toLowerCase()
+      : rawDobFilter.toLowerCase();
     const fState = colFilters.state.trim().toLowerCase();
     const fCity = colFilters.city.trim().toLowerCase();
     const fAddress = colFilters.address.trim().toLowerCase();
 
     return profiles.filter((p) => {
       const formattedDate = formatDateToDDMMYYYY(p.createdAt).toLowerCase();
+      const dobText = formatDobDisplay(p).toLowerCase();
+      const pMarital = String(p.maritalStatus || "UNMARRIED").toUpperCase();
 
       if (colFilters.gender !== "ALL" && p.gender !== colFilters.gender) return false;
+      if (colFilters.maritalStatus !== "ALL" && pMarital !== colFilters.maritalStatus) return false;
       if (colFilters.status !== "ALL" && p.status !== colFilters.status) return false;
 
       if (fDate && !formattedDate.includes(fDate)) return false;
       if (fName && !p.candidateName.toLowerCase().includes(fName)) return false;
       if (fMobile && !p.mobileNo.toLowerCase().includes(fMobile)) return false;
-      if (fAge && !String(p.age).includes(fAge)) return false;
+      if (fDob && !dobText.includes(fDob)) return false;
       if (fState && !p.state.toLowerCase().includes(fState)) return false;
       if (fCity && !p.city.toLowerCase().includes(fCity)) return false;
       if (fAddress && !p.address.toLowerCase().includes(fAddress)) return false;
@@ -373,7 +400,7 @@ export default function ManageMatrimonialPage() {
         const matchesGlobal =
           p.candidateName.toLowerCase().includes(gq) ||
           p.mobileNo.toLowerCase().includes(gq) ||
-          String(p.age).includes(gq) ||
+          dobText.includes(gq) ||
           p.city.toLowerCase().includes(gq) ||
           p.state.toLowerCase().includes(gq) ||
           p.address.toLowerCase().includes(gq) ||
@@ -383,7 +410,7 @@ export default function ManageMatrimonialPage() {
 
       return true;
     });
-  }, [profiles, globalSearch, colFilters]);
+  }, [profiles, globalSearch, colFilters, lang]);
 
   const stats = useMemo(() => {
     return {
@@ -655,15 +682,15 @@ export default function ManageMatrimonialPage() {
                   </div>
                 </th>
 
-                <th className="py-2.5 px-3 text-center">
+                <th className="py-2.5 px-3 text-left">
                   <div className="inline-flex items-center gap-1.5">
-                    <span>{lang === "mr" ? "वय" : "Age"}</span>
+                    <span>{lang === "mr" ? "जन्मदिनांक" : "Date of Birth"}</span>
                     <button
                       type="button"
-                      onClick={() => toggleColumnFilter("age")}
-                      title={lang === "mr" ? "वय शोधा" : "Search age"}
+                      onClick={() => toggleColumnFilter("dob")}
+                      title={lang === "mr" ? "जन्मदिनांक शोधा" : "Search date of birth"}
                       className={`p-1 rounded hover:bg-slate-200/70 transition cursor-pointer ${
-                        openColFilters.age || isColumnFilterActive("age")
+                        openColFilters.dob || isColumnFilterActive("dob")
                           ? "text-amber-700 bg-amber-100/70"
                           : "text-slate-500"
                       }`}
@@ -682,6 +709,24 @@ export default function ManageMatrimonialPage() {
                       title={lang === "mr" ? "लिंग फिल्टर" : "Filter gender"}
                       className={`p-1 rounded hover:bg-slate-200/70 transition cursor-pointer ${
                         openColFilters.gender || isColumnFilterActive("gender")
+                          ? "text-amber-700 bg-amber-100/70"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      <Filter className="w-3 h-3" />
+                    </button>
+                  </div>
+                </th>
+
+                <th className="py-2.5 px-3 text-left">
+                  <div className="inline-flex items-center gap-1.5">
+                    <span>{lang === "mr" ? "वैवाहिक स्थिती" : "Marital Status"}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleColumnFilter("maritalStatus")}
+                      title={lang === "mr" ? "वैवाहिक स्थिती फिल्टर" : "Filter marital status"}
+                      className={`p-1 rounded hover:bg-slate-200/70 transition cursor-pointer ${
+                        openColFilters.maritalStatus || isColumnFilterActive("maritalStatus")
                           ? "text-amber-700 bg-amber-100/70"
                           : "text-slate-500"
                       }`}
@@ -809,15 +854,14 @@ export default function ManageMatrimonialPage() {
                       />
                     )}
                   </th>
-                  <th className="py-1.5 px-2 min-w-[70px]">
-                    {(openColFilters.age || isColumnFilterActive("age")) && (
+                  <th className="py-1.5 px-2 min-w-[130px]">
+                    {(openColFilters.dob || isColumnFilterActive("dob")) && (
                       <input
-                        type="text"
-                        autoFocus={openColFilters.age}
-                        value={colFilters.age}
-                        onChange={(e) => setColFilters((prev) => ({ ...prev, age: e.target.value }))}
-                        placeholder={lang === "mr" ? "वय..." : "Age..."}
-                        className={`${colInputClass} text-center`}
+                        type="date"
+                        autoFocus={openColFilters.dob}
+                        value={colFilters.dob}
+                        onChange={(e) => setColFilters((prev) => ({ ...prev, dob: e.target.value }))}
+                        className={`${colInputClass} cursor-pointer`}
                       />
                     )}
                   </th>
@@ -831,6 +875,19 @@ export default function ManageMatrimonialPage() {
                         <option value="ALL">{lang === "mr" ? "सर्व" : "All"}</option>
                         <option value="MALE">{lang === "mr" ? "पुरुष / वर" : "Male"}</option>
                         <option value="FEMALE">{lang === "mr" ? "स्त्री / वधू" : "Female"}</option>
+                      </select>
+                    )}
+                  </th>
+                  <th className="py-1.5 px-2 min-w-[115px]">
+                    {(openColFilters.maritalStatus || isColumnFilterActive("maritalStatus")) && (
+                      <select
+                        value={colFilters.maritalStatus}
+                        onChange={(e) => setColFilters((prev) => ({ ...prev, maritalStatus: e.target.value }))}
+                        className={`${colInputClass} cursor-pointer`}
+                      >
+                        <option value="ALL">{lang === "mr" ? "सर्व" : "All"}</option>
+                        <option value="UNMARRIED">{lang === "mr" ? "अविवाहित" : "Unmarried"}</option>
+                        <option value="DIVORCED">{lang === "mr" ? "विभक्त" : "Divorced"}</option>
                       </select>
                     )}
                   </th>
@@ -905,14 +962,14 @@ export default function ManageMatrimonialPage() {
               {isLoading ? (
                 [...Array(5)].map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    <td colSpan={13} className="py-3 px-4">
+                    <td colSpan={14} className="py-3 px-4">
                       <div className="h-3.5 bg-slate-200 rounded w-full" />
                     </td>
                   </tr>
                 ))
               ) : filteredProfiles.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="p-12 text-center text-slate-500 italic">
+                  <td colSpan={14} className="p-12 text-center text-slate-500 italic">
                     {lang === "mr"
                       ? "कोणतीही विवाह परिचय नोंदणी आढळली नाही."
                       : "No matching matrimonial profiles found."}
@@ -954,11 +1011,14 @@ export default function ManageMatrimonialPage() {
                     <td className="py-2.5 px-3 text-slate-800 font-normal">
                       {profile.mobileNo}
                     </td>
-                    <td className="py-2.5 px-3 text-center text-slate-800 font-normal">
-                      {profile.age} {lang === "mr" ? "वर्षे" : "yrs"}
+                    <td className="py-2.5 px-3 text-slate-800 font-normal">
+                      {formatDobDisplay(profile)}
                     </td>
                     <td className="py-2.5 px-3 text-slate-800 font-normal">
                       {getGenderLabel(profile.gender)}
+                    </td>
+                    <td className="py-2.5 px-3 text-slate-800 font-normal">
+                      {getMaritalStatusLabel(profile.maritalStatus)}
                     </td>
                     <td className="py-2.5 px-3 text-slate-800 font-normal">
                       {profile.state}
@@ -1084,10 +1144,13 @@ export default function ManageMatrimonialPage() {
                   </h4>
                   <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-2">
                     <span className="px-3 py-1 bg-amber-50 text-[#7A0C0C] border border-amber-200 rounded-lg text-xs font-medium">
-                      {lang === "mr" ? "वय:" : "Age:"} {viewingProfile.age} {lang === "mr" ? "वर्षे" : "yrs"}
+                      {lang === "mr" ? "जन्मदिनांक:" : "Dob:"} {formatDobDisplay(viewingProfile)}
                     </span>
                     <span className="px-3 py-1 bg-amber-50 text-[#7A0C0C] border border-amber-200 rounded-lg text-xs font-medium">
                       {getGenderLabel(viewingProfile.gender)}
+                    </span>
+                    <span className="px-3 py-1 bg-amber-50 text-[#7A0C0C] border border-amber-200 rounded-lg text-xs font-medium">
+                      {getMaritalStatusLabel(viewingProfile.maritalStatus)}
                     </span>
                   </div>
                 </div>

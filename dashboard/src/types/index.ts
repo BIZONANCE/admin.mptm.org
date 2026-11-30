@@ -199,8 +199,10 @@ export interface MatrimonialProfileItem {
   id: string;
   candidateName: string;
   mobileNo: string;
-  age: number;
+  dob?: string | null;
+  age?: number | null;
   gender: "MALE" | "FEMALE" | string;
+  maritalStatus?: "UNMARRIED" | "DIVORCED" | string | null;
   state: string;
   city: string;
   address: string;
