@@ -22,6 +22,7 @@ import {
   User,
   Globe,
   RotateCcw,
+  Image as ImageIcon,
 } from "lucide-react";
 import DashboardLayout from "../../components/DashboardLayout";
 import { MatrimonialProfileItem } from "../../types";
@@ -84,6 +85,7 @@ export default function ManageMatrimonialPage() {
   // Modal states
   const [viewingProfile, setViewingProfile] = useState<MatrimonialProfileItem | null>(null);
   const [viewingBiodataProfile, setViewingBiodataProfile] = useState<MatrimonialProfileItem | null>(null);
+  const [viewingImageProfile, setViewingImageProfile] = useState<MatrimonialProfileItem | null>(null);
   const [deletingProfile, setDeletingProfile] = useState<MatrimonialProfileItem | null>(null);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -1207,7 +1209,7 @@ export default function ManageMatrimonialPage() {
 
               {/* Footer Actions */}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -1218,6 +1220,18 @@ export default function ManageMatrimonialPage() {
                   >
                     <FileText className="w-4 h-4 text-amber-300" />
                     <span>{lang === "mr" ? "बायोडाटा पहा" : "View Biodata"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewingImageProfile(viewingProfile);
+                      setViewingProfile(null);
+                    }}
+                    className="px-4 py-2.5 bg-white hover:bg-amber-50 text-[#4A0303] border border-amber-300 font-medium text-xs rounded-xl flex items-center gap-2 cursor-pointer"
+                  >
+                    <ImageIcon className="w-4 h-4 text-[#7A0C0C]" />
+                    <span>{lang === "mr" ? "फोटो पहा" : "View Image"}</span>
                   </button>
 
                   <button
@@ -1245,10 +1259,11 @@ export default function ManageMatrimonialPage() {
                     setDeletingProfile(viewingProfile);
                     setViewingProfile(null);
                   }}
-                  className="px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-medium text-xs rounded-xl flex items-center gap-1.5 cursor-pointer"
+                  title={lang === "mr" ? "नोंदणी हटवा" : "Delete profile"}
+                  aria-label={lang === "mr" ? "नोंदणी हटवा" : "Delete profile"}
+                  className="p-2.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-xl flex items-center justify-center cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
-                  <span>{lang === "mr" ? "हटवा" : "Delete"}</span>
                 </button>
               </div>
             </div>
@@ -1308,6 +1323,55 @@ export default function ManageMatrimonialPage() {
                 src={resolveUploadUrl(viewingBiodataProfile.biodataUrl)}
                 title="Candidate Biodata"
                 className="w-full h-full border-0"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* View Profile Image Modal (MPTM Maroon & Gold Theme) */}
+      {viewingImageProfile && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-200">
+          <div className="bg-[#FAF8F5] rounded-3xl max-w-2xl w-full shadow-2xl border border-amber-900/20 flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="bg-gradient-to-r from-[#4A0303] via-[#650808] to-[#4A0303] text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-amber-500/40 shrink-0">
+              <div className="flex items-center gap-3 text-sm font-medium truncate">
+                <div className="w-9 h-9 rounded-full overflow-hidden border border-amber-400 bg-amber-50/10 flex items-center justify-center shrink-0">
+                  <Image
+                    src="/Navlogo.png"
+                    alt="MPTM Official Logo"
+                    width={36}
+                    height={36}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <span className="truncate">
+                  {lang === "mr" ? "फोटो:" : "Photo:"} {viewingImageProfile.candidateName}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={resolveUploadUrl(viewingImageProfile.photoUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-medium flex items-center gap-1.5"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>{lang === "mr" ? "उघडा" : "Open"}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setViewingImageProfile(null)}
+                  className="p-1.5 bg-white/10 hover:bg-white/20 rounded-xl cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="p-6 bg-stone-100 flex items-center justify-center max-h-[75vh] overflow-auto">
+              <img
+                src={resolveUploadUrl(viewingImageProfile.photoUrl)}
+                alt={viewingImageProfile.candidateName}
+                className="max-h-[65vh] w-auto rounded-2xl object-contain border border-amber-200 shadow-md bg-white"
               />
             </div>
           </div>
